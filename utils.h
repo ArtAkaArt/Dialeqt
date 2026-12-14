@@ -1,6 +1,7 @@
 #ifndef UTILS_H
 #define UTILS_H
 #include <QString>
+#include <QWidget>
 #include <QByteArray>
 #include <QSqlDatabase>
 
@@ -17,5 +18,10 @@ bool deleteAttachment(const QVariant& descriptionid, const QString& table, QSqlD
 bool unlinkEtymology(const QVariant& wordid, const QVariant& tag, QSqlDatabase& db, QSet<DictGlobalAttributes> * dictsOpened);
 bool deleteWord(const QVariant& wordid, const QVariant& tag, QSqlDatabase& db, QSet<DictGlobalAttributes> * dictsOpened);
 
+// Switches the keyboard layout (Windows KLID, e.g. "00000419" ru, "00000409" en-US) when the field gets focus. No-op off Windows.
+void bindInputLayout(QWidget * field, const QString& klid);
+// Saves/restores a window's size and position in QSettings under the given key.
+void restoreWindowGeometry(QWidget * window, const QString& key);
+void saveWindowGeometry(QWidget * window, const QString& key);
 
 #endif // UTILS_H

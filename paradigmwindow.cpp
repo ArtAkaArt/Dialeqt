@@ -13,6 +13,9 @@
 #include <QFileDialog>
 #include <QDateTime>
 #include <QProcess>
+#include <QToolButton>
+#include <QVBoxLayout>
+#include <QGridLayout>
 
 #include "customquerydiagnostics.h"
 #include "legendwindow.h"
@@ -25,8 +28,19 @@
 
 
 
-ParadigmWindow::ParadigmWindow(DictGlobalAttributes _dictAttrs, QVariant _wordIdSelected, QVariant _wordSelected, QVariant _transcriptionSelected, QVariant _translationSelected, QWidget *parent) :
+// selectedRows() needs whole-row selection; this works with item selection and hidden columns
+static QList<QModelIndex> selectedRowsOf(QItemSelectionModel *select) {
+  QList<QModelIndex> rows;
+  QSet<int> seen;
+  foreach (QModelIndex index, select->selectedIndexes()) {
+      if (!seen.contains(index.row())) { seen.insert(index.row()); rows.append(index); }
+  }
+  return rows;
+}
+
+ParadigmWindow::ParadigmWindow(DictGlobalAttributes _dictAttrs, QVariant _wordIdSelected, QVariant _wordSelected, QVariant _transcriptionSelected, QVariant _translationSelected, QSet<DictGlobalAttributes> * _dictsOpened, QWidget *parent) :
   dictAttrs(_dictAttrs),
+  dictsOpened(_dictsOpened),
   wordIdSelected(_wordIdSelected),
   transcriptionSelectedID(_wordIdSelected),
   wordSelected(_wordSelected),
@@ -40,6 +54,30 @@ ParadigmWindow::ParadigmWindow(DictGlobalAttributes _dictAttrs, QVariant _wordId
   praatRightChosen(false)
 {
   ui->setupUi(this);
+  restoreWindowGeometry(this, "paradigm");
+
+  QWidget * order[] = { ui->wordForm, ui->transcritptionForm, ui->translationForm, ui->soundButton,
+                        ui->soundDescription_2, ui->praatButton, ui->praatDescription_4, ui->submitButton };
+  for (int i = 0; i < 7; i++) setTabOrder(order[i], order[i + 1]);
+  bindInputLayout(ui->wordForm, "00000419");
+  bindInputLayout(ui->translationForm, "00000419");
+  bindInputLayout(ui->transcritptionForm, "00000409");
+
+  // delete buttons are built in code to keep the .ui untouched
+  QToolButton * deleteWordButton = new QToolButton(this);
+  deleteWordButton->setText("Удалить выбранные формы слова");
+  static_cast<QVBoxLayout *>(ui->groupBox_2->layout())->insertWidget(1, deleteWordButton);
+  connect(deleteWordButton, SIGNAL(clicked()), this, SLOT(deleteWordForm()));
+
+  QToolButton * deletePraatButton = new QToolButton(this);
+  deletePraatButton->setText("Удалить выбранные разметки Praat");
+  static_cast<QGridLayout *>(ui->groupBox_4->layout())->addWidget(deletePraatButton, 5, 1, 1, 3);
+  connect(deletePraatButton, SIGNAL(clicked()), this, SLOT(deletePraat()));
+
+  QToolButton * deleteSoundButton = new QToolButton(this);
+  deleteSoundButton->setText("Удалить выбранные звуки");
+  ui->soundsBox_2->layout()->addWidget(deleteSoundButton);
+  connect(deleteSoundButton, SIGNAL(clicked()), this, SLOT(deleteSound()));
 
   if (!db.isValid()) {
       qDebug() << "Error during tab creation: Database is " << db.isOpen() << " and it's because " << db.isOpenError();
@@ -411,8 +449,72 @@ bool ParadigmWindow::showPlay() {
   return true;
 }
 
+bool ParadigmWindow::deleteWordForm() {
+  QItemSelectionModel *select = ui->dictionaryTable->selectionModel();
+  if (!select->hasSelection()) {
+      errorMsg("Вы не выделили формы слова, которые хотели бы удалить.");
+      return false;
+  }
+  if (!confirmationMsg("Вы уверены, что вы хотите удалить выбранные формы слова?", this)) {
+      return false;
+  }
+  bool ok = true;
+  foreach (QModelIndex index, selectedRowsOf(select)) {
+      QVariant id = index.sibling(index.row(), 0).data();
+      QVariant tag = index.sibling(index.row(), 6).data();
+      if (!deleteWord(id, tag, db, dictsOpened)) { ok = false; break; }
+  }
+  dictModel->select();
+  soundsModel->select();
+  praatModel->select();
+  return ok;
+}
+
+bool ParadigmWindow::deletePraat() {
+  QItemSelectionModel *select = ui->praatList_2->selectionModel();
+  if (!select->hasSelection()) {
+      errorMsg("Вы не выделили разметки, которые хотели бы удалить.");
+      return false;
+  }
+  if (!confirmationMsg("Вы уверены, что вы хотите удалить выбранные разметки Praat?", this)) {
+      return false;
+  }
+  foreach (QModelIndex index, selectedRowsOf(select)) {
+      QVariant blobid = index.sibling(index.row(), 0).data();
+      if (!deleteAttachment(blobid, "dict_blobs_description", db)) {
+          praatModel->select();
+          return false;
+      }
+      for (int i = praatListToSave.size() - 1; i >= 0; i--) {
+          if (praatListToSave[i].first == blobid) praatListToSave.removeAt(i);
+      }
+  }
+  praatModel->select();
+  return true;
+}
+
+bool ParadigmWindow::deleteSound() {
+  QItemSelectionModel *select = ui->soundsList_2->selectionModel();
+  if (!select->hasSelection()) {
+      errorMsg("Вы не выделили звуки, которые хотели бы удалить.");
+      return false;
+  }
+  if (!confirmationMsg("Вы уверены, что вы хотите удалить выбранные звуки?", this)) {
+      return false;
+  }
+  foreach (QModelIndex index, selectedRowsOf(select)) {
+      if (!deleteAttachment(index.sibling(index.row(), 0).data(), "dict_blobs_description", db)) {
+          soundsModel->select();
+          return false;
+      }
+  }
+  soundsModel->select();
+  return true;
+}
+
 ParadigmWindow::~ParadigmWindow()
 {
+  saveWindowGeometry(this, "paradigm");
   delete dictModel;
   delete soundsModel;
   delete praatModel;

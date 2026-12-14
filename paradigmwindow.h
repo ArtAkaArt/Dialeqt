@@ -24,6 +24,7 @@ protected:
   QSqlTableModel *soundsModel;
   QSqlTableModel *praatModel;
 
+  QSet<DictGlobalAttributes> * dictsOpened;
   QVariant wordIdSelected;
   QVariant wordSelected;
   QVariant transcriptionSelected;
@@ -44,7 +45,7 @@ protected:
   QString praatRightFormFilenameSound;
   QString praatRightFormDescription;
 public:
-  explicit ParadigmWindow(DictGlobalAttributes _dictAttrs, QVariant _wordIdSelected, QVariant _wordSelected, QVariant _transcriptionSelected, QVariant _translationSelected, QWidget *parent = 0);
+  explicit ParadigmWindow(DictGlobalAttributes _dictAttrs, QVariant _wordIdSelected, QVariant _wordSelected, QVariant _transcriptionSelected, QVariant _translationSelected, QSet<DictGlobalAttributes> * _dictsOpened, QWidget *parent = 0);
   ~ParadigmWindow();
 
 signals:
@@ -60,6 +61,9 @@ public slots:
   bool submitRightPraat();
   bool sendToPraat();
   bool saveChangesInPraat();
+  bool deleteWordForm();
+  bool deletePraat();
+  bool deleteSound();
 
 protected:
   Ui::ParadigmWindow *ui;
