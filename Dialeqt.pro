@@ -3,6 +3,7 @@ QT       += core gui sql webkitwidgets webkit multimedia
 greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
 TARGET = LingvoDoc
+win32: LIBS += -luser32
 TEMPLATE = app
 CONFIG += static
 

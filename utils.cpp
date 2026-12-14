@@ -8,6 +8,41 @@
 #include <QByteArrayData>
 #include <QString>
 #include <QSqlQuery>
+#include <QSettings>
+#include <QEvent>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
+
+namespace {
+class LayoutSwitcher : public QObject {
+  QString klid;
+public:
+  LayoutSwitcher(QWidget * field, const QString& _klid) : QObject(field), klid(_klid) {}
+protected:
+  bool eventFilter(QObject * obj, QEvent * event) {
+#ifdef Q_OS_WIN
+    if (event->type() == QEvent::FocusIn) {
+        HKL hkl = LoadKeyboardLayoutW(reinterpret_cast<LPCWSTR>(klid.utf16()), 0);
+        if (hkl) ActivateKeyboardLayout(hkl, 0);
+    }
+#endif
+    return QObject::eventFilter(obj, event);
+  }
+};
+}
+
+void bindInputLayout(QWidget * field, const QString& klid) {
+  field->installEventFilter(new LayoutSwitcher(field, klid));
+}
+
+void restoreWindowGeometry(QWidget * window, const QString& key) {
+  window->restoreGeometry(QSettings().value("geometry/" + key).toByteArray());
+}
+
+void saveWindowGeometry(QWidget * window, const QString& key) {
+  QSettings().setValue("geometry/" + key, window->saveGeometry());
+}
 
 void readAndCompress(const QString & filename, QByteArray &compressedResult) {
   QFileInfo info(filename);

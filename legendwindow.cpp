@@ -30,6 +30,10 @@ LegendWindow::LegendWindow(DictGlobalAttributes *_attrs, QWidget *parent) :
 }
 
 bool LegendWindow::validateData() {
+  if (ui->labelAuthor->text().simplified().isEmpty()) {
+      errorMsg("Вы не ввели автора словаря");
+      return false;
+  }
   if (ui->textCoauthors->toPlainText().isEmpty()) {
       errorMsg("Вы не ввели имена соавторов словаря. Если вы один, напишите здесь своё имя тоже, программе будет приятно");
       return false;
@@ -58,6 +62,7 @@ void LegendWindow::setNewDictData()
   attrs->setTags(tags_list);
 
   attrs->setDescription(ui->textDescription->toPlainText());
+  attrs->setAuthor(ui->labelAuthor->text().simplified());
 
   return;
 }

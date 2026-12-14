@@ -49,6 +49,14 @@ TabContents::TabContents(DictGlobalAttributes _dictAttrs, QSet<DictGlobalAttribu
 {
   ui->setupUi(this);
 
+  // .ui creation order is right-to-left; make Tab go left-to-right, top-to-bottom
+  QWidget * order[] = { ui->wordForm, ui->transcritptionForm, ui->translationForm, ui->soundButton,
+                        ui->soundDescription, ui->praatButton, ui->praatDescription, ui->submitButton };
+  for (int i = 0; i < 7; i++) setTabOrder(order[i], order[i + 1]);
+  bindInputLayout(ui->wordForm, "00000419");
+  bindInputLayout(ui->translationForm, "00000419");
+  bindInputLayout(ui->transcritptionForm, "00000409");
+
   if (!db.isValid()) {
       qDebug() << "Error during tab creation: Database is " << db.isOpen() << " and it's because " << db.isOpenError();
       return;
@@ -690,8 +698,9 @@ bool TabContents::showLegend() {
        dictAttrs.debugPrint();
        QSqlQuery dictAttributesUpdate(db);
        dictAttributesUpdate.prepare("UPDATE dict_attributes "
-                                    "SET dict_coauthors = :coauthors, dict_classification_tags = :tags, dict_description = :description "
+                                    "SET dict_author = :author, dict_coauthors = :coauthors, dict_classification_tags = :tags, dict_description = :description "
                                     "WHERE id=1;");
+       dictAttributesUpdate.bindValue(":author", dictAttrs.getAuthor());
        dictAttributesUpdate.bindValue(":coauthors", QVariant(dictAttrs.getCoauthorsQString()));
        dictAttributesUpdate.bindValue(":tags", dictAttrs.getTagsQString());
        dictAttributesUpdate.bindValue(":description", dictAttrs.getDescription());
@@ -767,7 +776,7 @@ bool TabContents::showParadigm() {
   QVariant translation = index.sibling(index.row(),3).data();
   qDebug() << translation;
 
-  ParadigmWindow paradigm(dictAttrs, wordid, word, transcription, translation, this);
+  ParadigmWindow paradigm(dictAttrs, wordid, word, transcription, translation, dictsOpened, this);
   paradigm.exec();
 
   return true;

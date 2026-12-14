@@ -81,6 +81,7 @@ public:
              void setCoauthors(QStringList _coAuthors);
              void setTags (QStringList _tags);
              void setDescription (QString _descr) { description = _descr; }
+             void setAuthor (QString _author) { author = _author; }
 
              QString getTagsQString();
              QString getCoauthorsQString();
