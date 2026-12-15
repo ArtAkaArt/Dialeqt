@@ -33,16 +33,21 @@ jobs:
 
       - name: Сборка проекта
         run: |
+          QMAKE_BIN=$(find /ucrt64 -name "qmake*.exe" | head -n 1)
+          echo "Найден qmake: $QMAKE_BIN"
           mkdir -p build
           cd build
-          qmake-qt5 ../Dialeqt.pro
+          "$QMAKE_BIN" ../Dialeqt.pro
           mingw32-make -j$(nproc)
 
       - name: Сбор всех нужных DLL для запуска
         run: |
+          WINDEPLOY_BIN=$(find /ucrt64 -name "windeployqt*.exe" | head -n 1)
+          EXE_FILE=$(find build -name "*.exe" | head -n 1)
+          echo "Найден exe: $EXE_FILE"
           mkdir -p deploy
-          cp build/release/LingvoDoc.exe deploy/
-          windeployqt-qt5 deploy/LingvoDoc.exe
+          cp "$EXE_FILE" deploy/
+          "$WINDEPLOY_BIN" deploy/*.exe
           cp /ucrt64/bin/libgcc_s_seh-1.dll /ucrt64/bin/libstdc++-6.dll /ucrt64/bin/libwinpthread-1.dll deploy/
 
       - name: Упаковка в ZIP-архив
