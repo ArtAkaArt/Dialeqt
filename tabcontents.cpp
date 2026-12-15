@@ -82,7 +82,7 @@ TabContents::TabContents(DictGlobalAttributes _dictAttrs, QSet<DictGlobalAttribu
   initializeDictModel(dictModel);
 
   ui->dictionaryTable->setModel(dictModel);
-  ui->dictionaryTable->setColumnHidden(0,false);
+  ui->dictionaryTable->setColumnHidden(0,true);
   ui->dictionaryTable->setColumnWidth(0,1);
   ui->dictionaryTable->setColumnHidden(2,true);
   ui->dictionaryTable->setColumnHidden(5,true);
