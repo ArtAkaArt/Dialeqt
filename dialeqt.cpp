@@ -6,6 +6,7 @@
 
 #include "QFileDialog"
 #include "utils.h"
+#include <QTabBar>
 
 Dialeqt::Dialeqt(QWidget *parent) :
     QMainWindow(parent),
