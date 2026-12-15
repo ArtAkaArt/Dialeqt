@@ -47,7 +47,7 @@ jobs:
           mkdir -p deploy
           cp build/release/LingvoDoc.exe deploy/
           /ucrt64/bin/windeployqt-qt5.exe --no-angle --no-opengl-sw deploy/LingvoDoc.exe
-          cp /ucrt64/bin/libgcc_s_seh-1.dll /ucrt64/bin/libstdc++-6.dll /ucrt64/bin/libwinpthread-1.dll deploy/
+          ldd deploy/LingvoDoc.exe deploy/platforms/*.dll deploy/sqldrivers/*.dll | grep '/ucrt64/bin/' | awk '{print $3}' | sort -u | xargs -I {} cp -n "{}" deploy/
 
       - name: Упаковка в ZIP-архив
         shell: pwsh
