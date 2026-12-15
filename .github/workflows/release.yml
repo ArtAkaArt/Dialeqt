@@ -33,18 +33,16 @@ jobs:
 
       - name: Сборка проекта
         run: |
-          export PATH="/ucrt64/share/qt5/bin:/ucrt64/bin:$PATH"
           mkdir -p build
           cd build
-          qmake ../Dialeqt.pro
+          qmake-qt5 ../Dialeqt.pro
           mingw32-make -j$(nproc)
 
       - name: Сбор всех нужных DLL для запуска
         run: |
-          export PATH="/ucrt64/share/qt5/bin:/ucrt64/bin:$PATH"
           mkdir -p deploy
           cp build/release/LingvoDoc.exe deploy/
-          windeployqt deploy/LingvoDoc.exe
+          windeployqt-qt5 deploy/LingvoDoc.exe
           cp /ucrt64/bin/libgcc_s_seh-1.dll /ucrt64/bin/libstdc++-6.dll /ucrt64/bin/libwinpthread-1.dll deploy/
 
       - name: Упаковка в ZIP-архив
