@@ -1,0 +1,62 @@
+name: Build Windows
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      # Same Qt as the local build: 5.15.2, MSVC 2019 x64 (ships Multimedia, Sql, Widgets)
+      - name: Install Qt 5.15.2
+        run: |
+          pip install aqtinstall
+          python -m aqt install-qt windows desktop 5.15.2 win64_msvc2019_64 -O "$env:RUNNER_TEMP\qt"
+          "$env:RUNNER_TEMP\qt\5.15.2\msvc2019_64\bin" | Out-File -Append -Encoding ascii $env:GITHUB_PATH
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      # The repo targets MinGW/Linux with webkit and static Qt. None of these exist for MSVC Qt 5.15,
+      # and webkit is not used in the code, so the build runs on a patched copy; the repo files stay untouched.
+      - name: Make MSVC build copy
+        run: |
+          New-Item -ItemType Directory bsrc | Out-Null
+          Copy-Item *.cpp, *.h, *.ui, *.qrc, *.pro, icons bsrc -Recurse
+          Set-Location bsrc
+          $pro = (Get-Content Dialeqt.pro -Raw) -replace ' webkitwidgets webkit', '' -replace '(?m)^CONFIG \+= static\r?\n', ''
+          Set-Content Dialeqt.pro $pro -NoNewline
+          # unistd.h / sleep do not exist in MSVC
+          $tab = (Get-Content tabcontents.cpp -Raw) -replace '#include <unistd.h>', '#include <QTabBar>'
+          Set-Content tabcontents.cpp ("#include <windows.h>`r`n#define sleep(s) Sleep((s)*1000)`r`n" + $tab) -NoNewline
+          # missing include
+          $dlq = Get-Content dialeqt.cpp -Raw
+          Set-Content dialeqt.cpp ("#include <QTabBar>`r`n" + $dlq) -NoNewline
+
+      - name: Build
+        working-directory: bsrc
+        run: |
+          qmake Dialeqt.pro
+          nmake release
+
+      - name: Package
+        run: |
+          New-Item -ItemType Directory Dialeqt | Out-Null
+          Copy-Item bsrc\release\LingvoDoc.exe Dialeqt\
+          windeployqt Dialeqt\LingvoDoc.exe
+          Compress-Archive Dialeqt Dialeqt-win64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dialeqt-win64
+          path: Dialeqt-win64.zip
