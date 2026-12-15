@@ -3,49 +3,53 @@ name: Build and Release Windows
 on:
   push:
     tags:
-      - 'v*' # Сборка запустится автоматически при создании тега вида v1.0.0
-  workflow_dispatch: # Также можно запускать вручную кнопкой в разделе Actions
+      - 'v*'
+  workflow_dispatch:
 
 permissions:
-  contents: write # Дает скрипту право прикреплять файлы к релизу
+  contents: write
 
 jobs:
   build:
     runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
 
     steps:
       - name: Скачивание кода
         uses: actions/checkout@v4
 
-      - name: Установка Qt 5.15 (с поддержкой WebKit)
-        uses: jurplel/install-qt-action@v4
+      - name: Настройка MSYS2 и установка Qt 5 с WebKit
+        uses: msys2/setup-msys2@v2
         with:
-          version: '5.15.2'
-          host: 'windows'
-          target: 'desktop'
-          arch: 'win64_msvc2019_64'
-          modules: 'qtwebkit'
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-qt5-base
+            mingw-w64-x86_64-qt5-multimedia
+            mingw-w64-x86_64-qt5-webkit
 
-      - name: Настройка компилятора MSVC
-        uses: ilammy/msvc-dev-cmd@v1
-
-      - name: Сборка проекта (qmake + nmake)
+      - name: Сборка проекта
         run: |
-          mkdir build
+          mkdir -p build
           cd build
-          qmake ..\Dialeqt.pro
-          nmake release
+          qmake ../Dialeqt.pro
+          mingw32-make -j$(nproc)
 
       - name: Сбор всех нужных DLL для запуска
         run: |
-          mkdir deploy
-          copy build\release\LingvoDoc.exe deploy\
-          windeployqt deploy\LingvoDoc.exe
+          mkdir -p deploy
+          cp build/release/LingvoDoc.exe deploy/
+          windeployqt deploy/LingvoDoc.exe
+          cp /mingw64/bin/libgcc_s_seh-1.dll /mingw64/bin/libstdc++-6.dll /mingw64/bin/libwinpthread-1.dll deploy/
 
       - name: Упаковка в ZIP-архив
+        shell: pwsh
         run: Compress-Archive -Path deploy\* -DestinationPath Dialeqt-Windows.zip
 
-      - name: Публикация в Releases (при запуске по тегу)
+      - name: Публикация в Releases
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
