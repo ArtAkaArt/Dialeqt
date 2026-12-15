@@ -23,13 +23,13 @@ jobs:
       - name: Настройка MSYS2 и установка Qt 5 с WebKit
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-qt5-base
-            mingw-w64-x86_64-qt5-multimedia
-            mingw-w64-x86_64-qt5-webkit
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-qt5-base
+            mingw-w64-ucrt-x86_64-qt5-multimedia
+            mingw-w64-ucrt-x86_64-qtwebkit
 
       - name: Сборка проекта
         run: |
@@ -43,7 +43,7 @@ jobs:
           mkdir -p deploy
           cp build/release/LingvoDoc.exe deploy/
           windeployqt deploy/LingvoDoc.exe
-          cp /mingw64/bin/libgcc_s_seh-1.dll /mingw64/bin/libstdc++-6.dll /mingw64/bin/libwinpthread-1.dll deploy/
+          cp /ucrt64/bin/libgcc_s_seh-1.dll /ucrt64/bin/libstdc++-6.dll /ucrt64/bin/libwinpthread-1.dll deploy/
 
       - name: Упаковка в ZIP-архив
         shell: pwsh
