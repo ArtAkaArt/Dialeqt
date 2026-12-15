@@ -60,3 +60,14 @@ jobs:
         with:
           name: Dialeqt-win64
           path: Dialeqt-win64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dialeqt-win64
+          path: Dialeqt-win64.zip
+
+      - name: Publish to Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v3
+        with:
+          files: Dialeqt-win64.zip
