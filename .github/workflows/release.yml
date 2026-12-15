@@ -33,6 +33,7 @@ jobs:
 
       - name: Сборка проекта
         run: |
+          export PATH="/ucrt64/share/qt5/bin:/ucrt64/bin:$PATH"
           mkdir -p build
           cd build
           qmake ../Dialeqt.pro
@@ -40,6 +41,7 @@ jobs:
 
       - name: Сбор всех нужных DLL для запуска
         run: |
+          export PATH="/ucrt64/share/qt5/bin:/ucrt64/bin:$PATH"
           mkdir -p deploy
           cp build/release/LingvoDoc.exe deploy/
           windeployqt deploy/LingvoDoc.exe
