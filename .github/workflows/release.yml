@@ -1,0 +1,52 @@
+name: Build and Release Windows
+
+on:
+  push:
+    tags:
+      - 'v*' # Сборка запустится автоматически при создании тега вида v1.0.0
+  workflow_dispatch: # Также можно запускать вручную кнопкой в разделе Actions
+
+permissions:
+  contents: write # Дает скрипту право прикреплять файлы к релизу
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Скачивание кода
+        uses: actions/checkout@v4
+
+      - name: Установка Qt 5.15 (с поддержкой WebKit)
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '5.15.2'
+          host: 'windows'
+          target: 'desktop'
+          arch: 'win64_msvc2019_64'
+          modules: 'qtwebkit'
+
+      - name: Настройка компилятора MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Сборка проекта (qmake + nmake)
+        run: |
+          mkdir build
+          cd build
+          qmake ..\Dialeqt.pro
+          nmake release
+
+      - name: Сбор всех нужных DLL для запуска
+        run: |
+          mkdir deploy
+          copy build\release\LingvoDoc.exe deploy\
+          windeployqt deploy\LingvoDoc.exe
+
+      - name: Упаковка в ZIP-архив
+        run: Compress-Archive -Path deploy\* -DestinationPath Dialeqt-Windows.zip
+
+      - name: Публикация в Releases (при запуске по тегу)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Dialeqt-Windows.zip
